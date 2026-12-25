@@ -173,7 +173,7 @@
     .btn-primary:active { transform: scale(0.98); }
     .btn-primary:disabled { opacity: 0.6; }
 
-    /* Animasi Mesin Printer */
+    /* Animasi Mesin Printer / Kamera Kodak */
     #resultArea {
       display: none;
       flex-direction: column;
@@ -284,7 +284,7 @@
   <div id="flash"></div>
 
   <div class="header">
-    <h1>Vazila &amp; Wanda</h1>
+    <h1 id="titleCouple">Vazila &amp; Wanda</h1>
     <p class="subtitle">Live Wedding Photobooth</p>
   </div>
 
@@ -310,7 +310,7 @@
           <button id="captureBtn" class="btn-primary">📸 Ambil Foto</button>
           <button id="switchBtn" class="btn-switch">🔄 Kamera</button>
         </div>
-        <label for="uploadFrame" class="btn-upload">🖼️ Upload Frame Desain (PNG Transparan)</label>
+        <label for="uploadFrame" class="btn-upload">🖼️ Ganti / Tes Frame Desain (PNG Transparan)</label>
         <input type="file" id="uploadFrame" accept="image/png" hidden>
       </div>
     </div>
@@ -342,12 +342,23 @@
   <footer>Powered by S.A.H WEDDING</footer>
 
   <script>
-    // === PENGATURAN TEKS DEFAULT ===
+    // === PENGATURAN KLIEN & 1 FRAME DEFAULT ===
     const COUPLE_NAME = "Vazila & Wanda";
     const WEDDING_DATE = "08 Januari 2027";
-    // Nama file frame otomatis per mode (opsional, taruh di folder yang sama di GitHub):
-    // frame-1.png, frame-2.png, frame-3.png, frame-4.png
-    // ===============================
+    const FRAME_URL = 'frame.png';   // Cukup 1 file frame.png di folder GitHub yang sama
+
+    const CANVAS_W = 1080;           // Lebar desain frame (px)
+    const CANVAS_H = 1440;           // Tinggi desain frame (px)
+
+    // Area lubang transparan di dalam frame.png tempat foto ditaruh (dalam px)
+    const AREA_X = 60;      // Jarak dari kiri
+    const AREA_Y = 60;      // Jarak dari atas
+    const AREA_W = 960;     // Lebar area foto
+    const AREA_H = 1140;    // Tinggi area foto (sisakan 240px di bawah utk teks/ornamen)
+    const PHOTO_GAP = 16;   // Jarak garis putih antar foto (utk 2, 3, 4 foto)
+    // =========================================
+
+    document.getElementById('titleCouple').textContent = COUPLE_NAME;
 
     const video = document.getElementById('video');
     const canvas = document.getElementById('canvas');
@@ -371,40 +382,32 @@
     let selectedShots = 1;
     let currentFacing = 'user';
     let currentStream = null;
-    let customFrameImg = null; // Jika user upload manual atau frame-X.png tersedia
+    let customFrameImg = null;
 
-    // Cek otomatis apakah ada file frame-X.png di GitHub
-    function loadDefaultFrame(shots) {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        customFrameImg = img;
-        if (shots === 1) {
-          framePreview.src = img.src;
-          framePreview.style.display = 'block';
-        } else {
-          framePreview.style.display = 'none';
-        }
-      };
-      img.onerror = () => {
-        customFrameImg = null;
-        framePreview.style.display = 'none';
-      };
-      img.src = `frame-${shots}.png`;
-    }
-    loadDefaultFrame(selectedShots);
+    // Muat 1 frame default dari GitHub (frame.png)
+    const defaultImg = new Image();
+    defaultImg.crossOrigin = 'anonymous';
+    defaultImg.onload = () => {
+      customFrameImg = defaultImg;
+      framePreview.src = defaultImg.src;
+      framePreview.style.display = 'block';
+    };
+    defaultImg.onerror = () => {
+      customFrameImg = null;
+      framePreview.style.display = 'none';
+    };
+    defaultImg.src = FRAME_URL;
 
-    // Ganti mode 1 / 2 / 3 / 4 foto
+    // Pilih mode 1, 2, 3, atau 4 foto (frame default tetap sama)
     modeBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         modeBtns.forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         selectedShots = parseInt(btn.dataset.shots, 10);
-        loadDefaultFrame(selectedShots);
       });
     });
 
-    // Upload frame PNG manual untuk uji coba
+    // Upload frame PNG manual untuk uji coba langsung di web
     document.getElementById('uploadFrame').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -413,10 +416,8 @@
         const img = new Image();
         img.onload = () => {
           customFrameImg = img;
-          if (selectedShots === 1) {
-            framePreview.src = ev.target.result;
-            framePreview.style.display = 'block';
-          }
+          framePreview.src = ev.target.result;
+          framePreview.style.display = 'block';
         };
         img.src = ev.target.result;
       };
@@ -460,7 +461,6 @@
       triggerFlash();
     }
 
-    // Ambil 1 frame dari kamera dengan crop proporsional
     function grabCroppedPhoto(targetW, targetH) {
       const temp = document.createElement('canvas');
       temp.width = targetW;
@@ -492,75 +492,72 @@
     function drawFooter(w, h, footerH) {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#b08968';
-      ctx.font = 'italic 52px Georgia, serif';
-      ctx.fillText(COUPLE_NAME, w / 2, h - footerH + 68);
+      ctx.font = 'italic 54px Georgia, serif';
+      ctx.fillText(COUPLE_NAME, w / 2, h - footerH + 95);
 
       ctx.fillStyle = '#7f6f60';
-      ctx.font = '24px Arial, sans-serif';
-      ctx.fillText(WEDDING_DATE, w / 2, h - footerH + 112);
+      ctx.font = '26px Arial, sans-serif';
+      ctx.fillText(WEDDING_DATE, w / 2, h - footerH + 145);
 
       ctx.fillStyle = '#cbb8a6';
-      ctx.font = '18px Arial, sans-serif';
-      ctx.fillText('S.A.H WEDDING', w / 2, h - 22);
+      ctx.font = '20px Arial, sans-serif';
+      ctx.fillText('S.A.H WEDDING', w / 2, h - 32);
     }
 
     captureBtn.addEventListener('click', async () => {
       captureBtn.disabled = true;
       modeBtns.forEach(b => b.disabled = true);
 
-      const photos = [];
+      canvas.width = CANVAS_W;
+      canvas.height = CANVAS_H;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      // Pembagian slot otomatis di dalam area transparan 1 frame
+      let slots = [];
+      if (selectedShots === 1) {
+        slots = [{ x: AREA_X, y: AREA_Y, w: AREA_W, h: AREA_H }];
+      } else if (selectedShots === 2) {
+        const h = (AREA_H - PHOTO_GAP) / 2;
+        slots = [
+          { x: AREA_X, y: AREA_Y, w: AREA_W, h },
+          { x: AREA_X, y: AREA_Y + h + PHOTO_GAP, w: AREA_W, h }
+        ];
+      } else if (selectedShots === 3) {
+        const h = (AREA_H - PHOTO_GAP * 2) / 3;
+        slots = [
+          { x: AREA_X, y: AREA_Y, w: AREA_W, h },
+          { x: AREA_X, y: AREA_Y + h + PHOTO_GAP, w: AREA_W, h },
+          { x: AREA_X, y: AREA_Y + (h + PHOTO_GAP) * 2, w: AREA_W, h }
+        ];
+      } else if (selectedShots === 4) {
+        const w = (AREA_W - PHOTO_GAP) / 2;
+        const h = (AREA_H - PHOTO_GAP) / 2;
+        slots = [
+          { x: AREA_X, y: AREA_Y, w, h },
+          { x: AREA_X + w + PHOTO_GAP, y: AREA_Y, w, h },
+          { x: AREA_X, y: AREA_Y + h + PHOTO_GAP, w, h },
+          { x: AREA_X + w + PHOTO_GAP, y: AREA_Y + h + PHOTO_GAP, w, h }
+        ];
+      }
+
       shotBadge.style.display = 'block';
-
-      // Tentukan ukuran crop tiap foto sesuai mode
-      let slotW = 900, slotH = 1200;
-      if (selectedShots === 2) { slotW = 800; slotH = 600; }
-      if (selectedShots === 3) { slotW = 720; slotH = 540; }
-      if (selectedShots === 4) { slotW = 500; slotH = 620; }
-
       for (let i = 0; i < selectedShots; i++) {
         shotBadge.textContent = `Foto ${i + 1} / ${selectedShots}`;
         await doCountdown(3);
-        photos.push(grabCroppedPhoto(slotW, slotH));
+        const s = slots[i];
+        const photo = grabCroppedPhoto(Math.round(s.w), Math.round(s.h));
+        ctx.drawImage(photo, s.x, s.y, s.w, s.h);
         if (i < selectedShots - 1) await sleep(800);
       }
       shotBadge.style.display = 'none';
 
-      // Susun layout canvas
-      const pad = 40;
-      const gap = 24;
-      const footer = 175;
-
-      if (selectedShots === 1) {
-        canvas.width = slotW + pad * 2;
-        canvas.height = pad + slotH + footer;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(photos[0], pad, pad);
-      } else if (selectedShots === 2 || selectedShots === 3) {
-        canvas.width = slotW + pad * 2;
-        canvas.height = pad + (slotH * selectedShots) + (gap * (selectedShots - 1)) + footer;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        photos.forEach((p, idx) => {
-          ctx.drawImage(p, pad, pad + idx * (slotH + gap));
-        });
-      } else if (selectedShots === 4) {
-        // Grid 2x2
-        canvas.width = (slotW * 2) + (pad * 2) + gap;
-        canvas.height = pad + (slotH * 2) + gap + footer;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(photos[0], pad, pad);
-        ctx.drawImage(photos[1], pad + slotW + gap, pad);
-        ctx.drawImage(photos[2], pad, pad + slotH + gap);
-        ctx.drawImage(photos[3], pad + slotW + gap, pad + slotH + gap);
-      }
-
-      // Jika ada frame desain custom, timpa di atasnya; jika tidak, pakai footer teks
+      // Timpa frame.png di layer paling atas (atau teks default jika belum diupload)
       if (customFrameImg) {
-        ctx.drawImage(customFrameImg, 0, 0, canvas.width, canvas.height);
+        ctx.drawImage(customFrameImg, 0, 0, CANVAS_W, CANVAS_H);
       } else {
-        drawFooter(canvas.width, canvas.height, footer);
+        drawFooter(CANVAS_W, CANVAS_H, CANVAS_H - (AREA_Y + AREA_H));
       }
 
       // Jalankan animasi printer
