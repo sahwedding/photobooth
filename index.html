@@ -41,6 +41,8 @@
       box-shadow: 0 10px 30px rgba(0,0,0,0.08);
       text-align: center;
     }
+
+    /* Area Kamera */
     .video-wrap {
       position: relative;
       width: 100%;
@@ -54,9 +56,19 @@
       height: 100%;
       object-fit: cover;
     }
-    video.mirror {
-      transform: scaleX(-1);
+    video.mirror { transform: scaleX(-1); }
+
+    /* Overlay frame transparan saat live preview kamera */
+    #framePreview {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+      z-index: 2;
     }
+
     #countdown {
       position: absolute;
       inset: 0;
@@ -66,8 +78,9 @@
       font-size: 6rem;
       font-weight: 600;
       color: #fff;
-      text-shadow: 0 4px 20px rgba(0,0,0,0.6);
-      background: rgba(0,0,0,0.15);
+      text-shadow: 0 4px 20px rgba(0,0,0,0.7);
+      background: rgba(0,0,0,0.2);
+      z-index: 3;
     }
     #flash {
       position: fixed;
@@ -78,17 +91,16 @@
       transition: opacity 0.15s ease-out;
       z-index: 999;
     }
+
+    /* Kontrol */
     .controls {
       margin-top: 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
-    .row {
-      display: flex;
-      gap: 8px;
-    }
-    select, button {
+    .row { display: flex; gap: 8px; }
+    button {
       font-family: inherit;
       font-size: 0.9rem;
       border: none;
@@ -97,12 +109,6 @@
       cursor: pointer;
       transition: 0.2s;
     }
-    select {
-      flex: 1;
-      background: #f3e8de;
-      color: #4a3f35;
-      font-weight: 500;
-    }
     .btn-switch {
       background: #e6ccb2;
       color: #4a3f35;
@@ -110,7 +116,7 @@
       white-space: nowrap;
     }
     .btn-primary {
-      width: 100%;
+      flex: 1;
       background: #b08968;
       color: #fff;
       font-weight: 600;
@@ -118,39 +124,106 @@
     }
     .btn-primary:active { transform: scale(0.98); }
     .btn-primary:disabled { opacity: 0.6; }
-    .result-section {
-      margin-top: 16px;
+
+    /* Animasi Mesin Printer / Kamera Polaroid */
+    #resultArea {
       display: none;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
-    }
-    canvas {
       width: 100%;
-      max-width: 300px;
-      border-radius: 8px;
-      border: 1px solid #eee;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
     }
-    .btn-share {
-      background: #4a3f35;
-      color: #fff;
-      flex: 1;
-      font-weight: 500;
+    .printer-body {
+      width: 100%;
+      background: #2b2623;
+      padding: 12px 16px 14px;
+      border-radius: 14px;
+      box-shadow: inset 0 2px 6px rgba(255,255,255,0.1), 0 8px 20px rgba(0,0,0,0.2);
+      position: relative;
+      z-index: 5;
     }
-    .btn-download {
-      background: #e6ccb2;
-      color: #4a3f35;
-      flex: 1;
-      font-weight: 500;
+    .printer-status {
+      font-size: 0.78rem;
+      color: #e6ccb2;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
+    .led-dot {
+      width: 8px;
+      height: 8px;
+      background: #4ade80;
+      border-radius: 50%;
+      animation: blink 0.6s infinite alternate;
+    }
+    @keyframes blink {
+      from { opacity: 0.3; }
+      to { opacity: 1; box-shadow: 0 0 8px #4ade80; }
+    }
+    .printer-slot {
+      width: 100%;
+      height: 12px;
+      background: #0d0b0a;
+      border-radius: 6px;
+      box-shadow: inset 0 4px 8px rgba(0,0,0,0.9);
+    }
+
+    /* Jalur kertas keluar */
+    .paper-chute {
+      width: 90%;
+      overflow: hidden;
+      margin-top: -6px;
+      padding-top: 6px;
+      padding-bottom: 16px;
+      position: relative;
+      z-index: 2;
+    }
+    .printed-photo {
+      width: 100%;
+      border-radius: 4px;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.18);
+      transform: translateY(-105%);
+      display: block;
+      background: #fff;
+    }
+    /* Kelas yang memicu animasi meluncur keluar */
+    .printed-photo.printing {
+      animation: printOut 2.8s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+    }
+    @keyframes printOut {
+      0% { transform: translateY(-105%); }
+      25% { transform: translateY(-78%); }
+      35% { transform: translateY(-74%); } /* jeda sedikit seperti motor printer */
+      60% { transform: translateY(-42%); }
+      70% { transform: translateY(-38%); }
+      100% { transform: translateY(0%); }
+    }
+
+    .result-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+    }
+    .result-actions.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .btn-share { background: #4a3f35; color: #fff; flex: 1; font-weight: 500; }
+    .btn-download { background: #e6ccb2; color: #4a3f35; flex: 1; font-weight: 500; }
     .btn-retake {
       width: 100%;
       background: transparent;
       color: #7f6f60;
       border: 1px solid #ddd;
       font-size: 0.85rem;
-      padding: 9px;
+      padding: 10px;
     }
     footer {
       margin-top: 18px;
@@ -165,51 +238,61 @@
   <div id="flash"></div>
 
   <div class="header">
-    <h1 id="titleCouple">Andi &amp; Sinta</h1>
-    <p class="subtitle" id="subtitleDate">Wedding Photobooth • 25 Desember 2026</p>
+    <h1>Vazila &amp; Wanda</h1>
+    <p class="subtitle">Live Wedding Photobooth</p>
   </div>
 
   <div class="app-card">
-    <!-- Area Kamera -->
+    <!-- 1. Area Kamera -->
     <div id="cameraArea">
       <div class="video-wrap">
         <video id="video" class="mirror" autoplay playsinline muted></video>
+        <!-- Frame PNG transparan otomatis tampil di depan kamera -->
+        <img id="framePreview" src="frame.png" alt="" onerror="this.style.display='none'">
         <div id="countdown">3</div>
       </div>
 
       <div class="controls">
         <div class="row">
-          <select id="modeSelect">
-            <option value="strip">Photostrip (3 Foto)</option>
-            <option value="single">Single Photo (1 Foto)</option>
-          </select>
+          <button id="captureBtn" class="btn-primary">📸 Ambil Foto</button>
           <button id="switchBtn" class="btn-switch">🔄 Kamera</button>
         </div>
-        <button id="captureBtn" class="btn-primary">📸 Ambil Foto</button>
       </div>
     </div>
 
-    <!-- Area Hasil Foto -->
-    <div id="resultArea" class="result-section">
-      <canvas id="canvas"></canvas>
-      <div class="row" style="width: 100%;">
-        <button id="shareBtn" class="btn-share">📤 Share</button>
-        <button id="downloadBtn" class="btn-download">⬇️ Simpan</button>
+    <!-- 2. Area Animasi Cetak Printer -->
+    <div id="resultArea">
+      <div class="printer-body">
+        <div class="printer-status">
+          <span class="led-dot" id="ledDot"></span>
+          <span id="statusText">Mencetak foto...</span>
+        </div>
+        <div class="printer-slot"></div>
       </div>
-      <button id="retakeBtn" class="btn-retake">Ulangi Foto</button>
+
+      <div class="paper-chute">
+        <canvas id="canvas" class="printed-photo"></canvas>
+      </div>
+
+      <div class="result-actions" id="resultActions">
+        <div class="row">
+          <button id="shareBtn" class="btn-share">📤 Share</button>
+          <button id="downloadBtn" class="btn-download">⬇️ Simpan</button>
+        </div>
+        <button id="retakeBtn" class="btn-retake">Ambil Foto Lagi</button>
+      </div>
     </div>
   </div>
 
   <footer>Powered by S.A.H WEDDING</footer>
 
   <script>
-    // === PENGATURAN KLIEN (Ubah di sini) ===
-    const COUPLE_NAME = "Andi & Sinta";
-    const WEDDING_DATE = "25 Desember 2026";
-    // =======================================
-
-    document.getElementById('titleCouple').textContent = COUPLE_NAME;
-    document.getElementById('subtitleDate').textContent = `Wedding Photobooth • ${WEDDING_DATE}`;
+    // === PENGATURAN FILE FRAME ===
+    // Simpan file frame PNG transparan kamu di folder yang sama di GitHub
+    const FRAME_URL = 'frame.png';
+    const CANVAS_WIDTH = 1080;   // Lebar desain frame (px)
+    const CANVAS_HEIGHT = 1440;  // Tinggi desain frame (px) -> rasio 3:4
+    // =============================
 
     const video = document.getElementById('video');
     const canvas = document.getElementById('canvas');
@@ -223,15 +306,22 @@
     const retakeBtn = document.getElementById('retakeBtn');
     const countdownEl = document.getElementById('countdown');
     const flashEl = document.getElementById('flash');
-    const modeSelect = document.getElementById('modeSelect');
+    const statusText = document.getElementById('statusText');
+    const ledDot = document.getElementById('ledDot');
+    const resultActions = document.getElementById('resultActions');
 
-    let currentFacing = 'user'; // 'user' = depan, 'environment' = belakang
+    let currentFacing = 'user';
     let currentStream = null;
+    let frameImage = null;
+
+    // Preload file frame.png
+    const imgLoader = new Image();
+    imgLoader.crossOrigin = 'anonymous';
+    imgLoader.src = FRAME_URL;
+    imgLoader.onload = () => { frameImage = imgLoader; };
 
     async function startCamera() {
-      if (currentStream) {
-        currentStream.getTracks().forEach(t => t.stop());
-      }
+      if (currentStream) currentStream.getTracks().forEach(t => t.stop());
       try {
         currentStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: currentFacing, width: { ideal: 1080 }, height: { ideal: 1440 } },
@@ -243,7 +333,6 @@
         alert("Izin kamera diperlukan. Pastikan membuka link via HTTPS (GitHub Pages).");
       }
     }
-
     startCamera();
 
     switchBtn.addEventListener('click', () => {
@@ -268,85 +357,64 @@
       triggerFlash();
     }
 
-    function grabCroppedFrame(targetW = 720, targetH = 960) {
-      const temp = document.createElement('canvas');
-      temp.width = targetW;
-      temp.height = targetH;
-      const tCtx = temp.getContext('2d');
+    captureBtn.addEventListener('click', async () => {
+      captureBtn.disabled = true;
+      await doCountdown(3);
 
+      // Siapkan ukuran canvas sesuai ukuran frame
+      canvas.width = CANVAS_WIDTH;
+      canvas.height = CANVAS_HEIGHT;
+
+      // Hitung crop kamera agar proporsional (tidak gepeng)
       const vW = video.videoWidth;
       const vH = video.videoHeight;
       const vRatio = vW / vH;
-      const tRatio = targetW / targetH;
+      const cRatio = CANVAS_WIDTH / CANVAS_HEIGHT;
 
       let sx = 0, sy = 0, sw = vW, sh = vH;
-      if (vRatio > tRatio) {
-        sw = vH * tRatio;
+      if (vRatio > cRatio) {
+        sw = vH * cRatio;
         sx = (vW - sw) / 2;
       } else {
-        sh = vW / tRatio;
+        sh = vW / cRatio;
         sy = (vH - sh) / 2;
       }
 
+      // Gambar foto dari kamera ke layer bawah
+      ctx.save();
       if (currentFacing === 'user') {
-        tCtx.translate(targetW, 0);
-        tCtx.scale(-1, 1);
+        ctx.translate(CANVAS_WIDTH, 0);
+        ctx.scale(-1, 1);
       }
-      tCtx.drawImage(video, sx, sy, sw, sh, 0, 0, targetW, targetH);
-      return temp;
-    }
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      ctx.restore();
 
-    function drawFooter(w, h, footerH) {
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#b08968';
-      ctx.font = 'italic 54px Georgia, serif';
-      ctx.fillText(COUPLE_NAME, w / 2, h - footerH + 70);
-
-      ctx.fillStyle = '#7f6f60';
-      ctx.font = '24px Arial, sans-serif';
-      ctx.fillText(WEDDING_DATE, w / 2, h - footerH + 115);
-
-      ctx.fillStyle = '#cbb8a6';
-      ctx.font = '18px Arial, sans-serif';
-      ctx.fillText('S.A.H WEDDING', w / 2, h - 22);
-    }
-
-    captureBtn.addEventListener('click', async () => {
-      captureBtn.disabled = true;
-      const mode = modeSelect.value;
-
-      if (mode === 'single') {
-        await doCountdown(3);
-        const photo = grabCroppedFrame(900, 1200);
-        const pad = 45, footer = 175;
-        canvas.width = photo.width + pad * 2;
-        canvas.height = photo.height + pad + footer;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(photo, pad, pad);
-        drawFooter(canvas.width, canvas.height, footer);
-      } else {
-        const photos = [];
-        for (let i = 0; i < 3; i++) {
-          await doCountdown(3);
-          photos.push(grabCroppedFrame(720, 540)); // 4:3 rapi untuk strip
-          if (i < 2) await sleep(700);
-        }
-        const pad = 40, gap = 28, footer = 175;
-        const pW = 720, pH = 540;
-        canvas.width = pW + pad * 2;
-        canvas.height = pad + (pH * 3) + (gap * 2) + footer;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        photos.forEach((p, idx) => {
-          ctx.drawImage(p, pad, pad + idx * (pH + gap));
-        });
-        drawFooter(canvas.width, canvas.height, footer);
+      // Timpa dengan frame PNG desain kamu di layer atas
+      if (frameImage) {
+        ctx.drawImage(frameImage, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
       }
+
+      // Reset animasi cetak & tampilkan area printer
+      canvas.classList.remove('printing');
+      resultActions.classList.remove('show');
+      statusText.textContent = 'Mencetak foto...';
+      ledDot.style.animationPlayState = 'running';
 
       cameraArea.style.display = 'none';
       resultArea.style.display = 'flex';
-      captureBtn.disabled = false;
+
+      // Jalankan animasi foto keluar dari slot printer
+      void canvas.offsetWidth; // trigger reflow
+      canvas.classList.add('printing');
+
+      // Setelah animasi selesai (2.8 detik), munculkan tombol Download & Share
+      setTimeout(() => {
+        statusText.textContent = 'Selesai Dicetak!';
+        ledDot.style.animationPlayState = 'paused';
+        ledDot.style.opacity = '1';
+        resultActions.classList.add('show');
+        captureBtn.disabled = false;
+      }, 2800);
     });
 
     retakeBtn.addEventListener('click', () => {
@@ -368,12 +436,10 @@
           try {
             await navigator.share({
               files: [file],
-              title: `Photobooth ${COUPLE_NAME}`,
-              text: `Momen seru di pernikahan ${COUPLE_NAME}!`
+              title: 'Wedding Photobooth'
             });
           } catch (e) {}
         } else {
-          // Fallback jika browser tidak mendukung share file
           downloadBtn.click();
         }
       }, 'image/png');
