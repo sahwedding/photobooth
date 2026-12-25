@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Wedding Photobooth • S.A.H WEDDING</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;400;500;600&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #fdf6f0;
+      color: #4a3f35;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2.6rem;
+      color: #b08968;
+      line-height: 1.1;
+    }
+    .subtitle {
+      font-size: 0.85rem;
+      color: #7f6f60;
+    }
+    .app-card {
+      background: #fff;
+      width: 100%;
+      max-width: 440px;
+      padding: 14px;
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #111;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    video.mirror {
+      transform: scaleX(-1);
+    }
+    #countdown {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 6rem;
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.6);
+      background: rgba(0,0,0,0.15);
+    }
+    #flash {
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease-out;
+      z-index: 999;
+    }
+    .controls {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+    select, button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    select {
+      flex: 1;
+      background: #f3e8de;
+      color: #4a3f35;
+      font-weight: 500;
+    }
+    .btn-switch {
+      background: #e6ccb2;
+      color: #4a3f35;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      width: 100%;
+      background: #b08968;
+      color: #fff;
+      font-weight: 600;
+      font-size: 1rem;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.6; }
+    .result-section {
+      margin-top: 16px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    canvas {
+      width: 100%;
+      max-width: 300px;
+      border-radius: 8px;
+      border: 1px solid #eee;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+    }
+    .btn-share {
+      background: #4a3f35;
+      color: #fff;
+      flex: 1;
+      font-weight: 500;
+    }
+    .btn-download {
+      background: #e6ccb2;
+      color: #4a3f35;
+      flex: 1;
+      font-weight: 500;
+    }
+    .btn-retake {
+      width: 100%;
+      background: transparent;
+      color: #7f6f60;
+      border: 1px solid #ddd;
+      font-size: 0.85rem;
+      padding: 9px;
+    }
+    footer {
+      margin-top: 18px;
+      font-size: 0.75rem;
+      color: #9c8a7a;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="flash"></div>
+
+  <div class="header">
+    <h1 id="titleCouple">Andi &amp; Sinta</h1>
+    <p class="subtitle" id="subtitleDate">Wedding Photobooth • 25 Desember 2026</p>
+  </div>
+
+  <div class="app-card">
+    <!-- Area Kamera -->
+    <div id="cameraArea">
+      <div class="video-wrap">
+        <video id="video" class="mirror" autoplay playsinline muted></video>
+        <div id="countdown">3</div>
+      </div>
+
+      <div class="controls">
+        <div class="row">
+          <select id="modeSelect">
+            <option value="strip">Photostrip (3 Foto)</option>
+            <option value="single">Single Photo (1 Foto)</option>
+          </select>
+          <button id="switchBtn" class="btn-switch">🔄 Kamera</button>
+        </div>
+        <button id="captureBtn" class="btn-primary">📸 Ambil Foto</button>
+      </div>
+    </div>
+
+    <!-- Area Hasil Foto -->
+    <div id="resultArea" class="result-section">
+      <canvas id="canvas"></canvas>
+      <div class="row" style="width: 100%;">
+        <button id="shareBtn" class="btn-share">📤 Share</button>
+        <button id="downloadBtn" class="btn-download">⬇️ Simpan</button>
+      </div>
+      <button id="retakeBtn" class="btn-retake">Ulangi Foto</button>
+    </div>
+  </div>
+
+  <footer>Powered by S.A.H WEDDING</footer>
+
+  <script>
+    // === PENGATURAN KLIEN (Ubah di sini) ===
+    const COUPLE_NAME = "Andi & Sinta";
+    const WEDDING_DATE = "25 Desember 2026";
+    // =======================================
+
+    document.getElementById('titleCouple').textContent = COUPLE_NAME;
+    document.getElementById('subtitleDate').textContent = `Wedding Photobooth • ${WEDDING_DATE}`;
+
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const cameraArea = document.getElementById('cameraArea');
+    const resultArea = document.getElementById('resultArea');
+    const captureBtn = document.getElementById('captureBtn');
+    const switchBtn = document.getElementById('switchBtn');
+    const shareBtn = document.getElementById('shareBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const retakeBtn = document.getElementById('retakeBtn');
+    const countdownEl = document.getElementById('countdown');
+    const flashEl = document.getElementById('flash');
+    const modeSelect = document.getElementById('modeSelect');
+
+    let currentFacing = 'user'; // 'user' = depan, 'environment' = belakang
+    let currentStream = null;
+
+    async function startCamera() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+      }
+      try {
+        currentStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: currentFacing, width: { ideal: 1080 }, height: { ideal: 1440 } },
+          audio: false
+        });
+        video.srcObject = currentStream;
+        video.classList.toggle('mirror', currentFacing === 'user');
+      } catch (err) {
+        alert("Izin kamera diperlukan. Pastikan membuka link via HTTPS (GitHub Pages).");
+      }
+    }
+
+    startCamera();
+
+    switchBtn.addEventListener('click', () => {
+      currentFacing = currentFacing === 'user' ? 'environment' : 'user';
+      startCamera();
+    });
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    function triggerFlash() {
+      flashEl.style.opacity = '1';
+      setTimeout(() => { flashEl.style.opacity = '0'; }, 150);
+    }
+
+    async function doCountdown(sec) {
+      countdownEl.style.display = 'flex';
+      for (let i = sec; i > 0; i--) {
+        countdownEl.textContent = i;
+        await sleep(1000);
+      }
+      countdownEl.style.display = 'none';
+      triggerFlash();
+    }
+
+    function grabCroppedFrame(targetW = 720, targetH = 960) {
+      const temp = document.createElement('canvas');
+      temp.width = targetW;
+      temp.height = targetH;
+      const tCtx = temp.getContext('2d');
+
+      const vW = video.videoWidth;
+      const vH = video.videoHeight;
+      const vRatio = vW / vH;
+      const tRatio = targetW / targetH;
+
+      let sx = 0, sy = 0, sw = vW, sh = vH;
+      if (vRatio > tRatio) {
+        sw = vH * tRatio;
+        sx = (vW - sw) / 2;
+      } else {
+        sh = vW / tRatio;
+        sy = (vH - sh) / 2;
+      }
+
+      if (currentFacing === 'user') {
+        tCtx.translate(targetW, 0);
+        tCtx.scale(-1, 1);
+      }
+      tCtx.drawImage(video, sx, sy, sw, sh, 0, 0, targetW, targetH);
+      return temp;
+    }
+
+    function drawFooter(w, h, footerH) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#b08968';
+      ctx.font = 'italic 54px Georgia, serif';
+      ctx.fillText(COUPLE_NAME, w / 2, h - footerH + 70);
+
+      ctx.fillStyle = '#7f6f60';
+      ctx.font = '24px Arial, sans-serif';
+      ctx.fillText(WEDDING_DATE, w / 2, h - footerH + 115);
+
+      ctx.fillStyle = '#cbb8a6';
+      ctx.font = '18px Arial, sans-serif';
+      ctx.fillText('S.A.H WEDDING', w / 2, h - 22);
+    }
+
+    captureBtn.addEventListener('click', async () => {
+      captureBtn.disabled = true;
+      const mode = modeSelect.value;
+
+      if (mode === 'single') {
+        await doCountdown(3);
+        const photo = grabCroppedFrame(900, 1200);
+        const pad = 45, footer = 175;
+        canvas.width = photo.width + pad * 2;
+        canvas.height = photo.height + pad + footer;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(photo, pad, pad);
+        drawFooter(canvas.width, canvas.height, footer);
+      } else {
+        const photos = [];
+        for (let i = 0; i < 3; i++) {
+          await doCountdown(3);
+          photos.push(grabCroppedFrame(720, 540)); // 4:3 rapi untuk strip
+          if (i < 2) await sleep(700);
+        }
+        const pad = 40, gap = 28, footer = 175;
+        const pW = 720, pH = 540;
+        canvas.width = pW + pad * 2;
+        canvas.height = pad + (pH * 3) + (gap * 2) + footer;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        photos.forEach((p, idx) => {
+          ctx.drawImage(p, pad, pad + idx * (pH + gap));
+        });
+        drawFooter(canvas.width, canvas.height, footer);
+      }
+
+      cameraArea.style.display = 'none';
+      resultArea.style.display = 'flex';
+      captureBtn.disabled = false;
+    });
+
+    retakeBtn.addEventListener('click', () => {
+      resultArea.style.display = 'none';
+      cameraArea.style.display = 'block';
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = `photobooth-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    shareBtn.addEventListener('click', () => {
+      canvas.toBlob(async (blob) => {
+        const file = new File([blob], `photobooth-${Date.now()}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: `Photobooth ${COUPLE_NAME}`,
+              text: `Momen seru di pernikahan ${COUPLE_NAME}!`
+            });
+          } catch (e) {}
+        } else {
+          // Fallback jika browser tidak mendukung share file
+          downloadBtn.click();
+        }
+      }, 'image/png');
+    });
+  </script>
+</body>
+</html>
