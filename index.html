@@ -284,7 +284,7 @@
   <div id="flash"></div>
 
   <div class="header">
-    <h1 id="titleCouple">Vazila &amp; Wanda</h1>
+    <h1 id="titleCouple">S.A.H WEDDING</h1>
     <p class="subtitle">Live Wedding Photobooth</p>
   </div>
 
@@ -342,41 +342,86 @@
   <footer>Powered by S.A.H WEDDING</footer>
 
   <script>
+    // === PENGATURAN UKURAN CANVAS & LUBANG FRAME ===
+    const CANVAS_W = 1080;  // Lebar desain frame (px)
+    const CANVAS_H = 1440;  // Tinggi desain frame (px)
+
+    const AREA_X = 60;      // Jarak lubang foto dari kiri (px)
+    const AREA_Y = 60;      // Jarak lubang foto dari atas (px)
+    const AREA_W = 960;     // Lebar area lubang foto (px)
+    const AREA_H = 1140;    // Tinggi area lubang foto (px)
+    const PHOTO_GAP = 16;   // Jarak garis putih antar foto (utk 2, 3, 4 foto)
+    // ==============================================
+
     // Ambil kode customer dari link (?c=...)
-const params = new URLSearchParams(window.location.search);
-const clientId = params.get('c');
+    const params = new URLSearchParams(window.location.search);
+    const clientId = params.get('c');
 
-let COUPLE_NAME = "S.A.H WEDDING";
-let WEDDING_DATE = "Live Photobooth";
-let customFrameImg = null;
+    let COUPLE_NAME = "S.A.H WEDDING";
+    let WEDDING_DATE = "Live Photobooth";
+    let customFrameImg = null;
 
-async function loadClientData() {
-  try {
-    const res = await fetch('clients.json');
-    const clients = await res.json();
-    const data = clients[clientId];
+    // Deklarasi Elemen HTML (wajib ada agar kamera & tombol jalan)
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const cameraArea = document.getElementById('cameraArea');
+    const resultArea = document.getElementById('resultArea');
+    const captureBtn = document.getElementById('captureBtn');
+    const switchBtn = document.getElementById('switchBtn');
+    const shareBtn = document.getElementById('shareBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const retakeBtn = document.getElementById('retakeBtn');
+    const countdownEl = document.getElementById('countdown');
+    const shotBadge = document.getElementById('shotBadge');
+    const flashEl = document.getElementById('flash');
+    const statusText = document.getElementById('statusText');
+    const ledDot = document.getElementById('ledDot');
+    const resultActions = document.getElementById('resultActions');
+    const framePreview = document.getElementById('framePreview');
+    const modeBtns = document.querySelectorAll('.mode-btn');
 
-    if (data) {
-      COUPLE_NAME = data.nama;
-      WEDDING_DATE = data.tanggal;
-      document.getElementById('titleCouple').textContent = COUPLE_NAME;
+    let selectedShots = 1;
+    let currentFacing = 'user';
+    let currentStream = null;
 
-      // Muat frame khusus milik customer tersebut
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        customFrameImg = img;
-        framePreview.src = img.src;
-        framePreview.style.display = 'block';
-      };
-      img.src = data.frame;
+    // Muat data customer dari clients.json berdasarkan parameter ?c=
+    async function loadClientData() {
+      try {
+        const res = await fetch('clients.json');
+        const clients = await res.json();
+        const data = clientId ? clients[clientId] : null;
+
+        if (data) {
+          COUPLE_NAME = data.nama;
+          WEDDING_DATE = data.tanggal;
+          document.getElementById('titleCouple').textContent = COUPLE_NAME;
+
+          if (data.frame) {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+              customFrameImg = img;
+              framePreview.src = img.src;
+              framePreview.style.display = 'block';
+            };
+            img.src = data.frame;
+          }
+        }
+      } catch (err) {
+        console.log("Menggunakan pengaturan default.");
+      }
     }
-  } catch (err) {
-    console.log("Menggunakan pengaturan default.");
-  }
-}
+    loadClientData();
 
-loadClientData();
+    // Pilih mode 1, 2, 3, atau 4 foto
+    modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        modeBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedShots = parseInt(btn.dataset.shots, 10);
+      });
+    });
 
     // Upload frame PNG manual untuk uji coba langsung di web
     document.getElementById('uploadFrame').addEventListener('change', (e) => {
@@ -524,7 +569,7 @@ loadClientData();
       }
       shotBadge.style.display = 'none';
 
-      // Timpa frame.png di layer paling atas (atau teks default jika belum diupload)
+      // Timpa frame PNG milik customer di layer paling atas (atau teks default jika belum ada)
       if (customFrameImg) {
         ctx.drawImage(customFrameImg, 0, 0, CANVAS_W, CANVAS_H);
       } else {
