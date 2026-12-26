@@ -342,70 +342,41 @@
   <footer>Powered by S.A.H WEDDING</footer>
 
   <script>
-    // === PENGATURAN KLIEN & 1 FRAME DEFAULT ===
-    const COUPLE_NAME = "Vazila & Wanda";
-    const WEDDING_DATE = "08 Januari 2027";
-    const FRAME_URL = 'frame.png';   // Cukup 1 file frame.png di folder GitHub yang sama
+    // Ambil kode customer dari link (?c=...)
+const params = new URLSearchParams(window.location.search);
+const clientId = params.get('c');
 
-    const CANVAS_W = 1080;           // Lebar desain frame (px)
-    const CANVAS_H = 1440;           // Tinggi desain frame (px)
+let COUPLE_NAME = "S.A.H WEDDING";
+let WEDDING_DATE = "Live Photobooth";
+let customFrameImg = null;
 
-    // Area lubang transparan di dalam frame.png tempat foto ditaruh (dalam px)
-    const AREA_X = 60;      // Jarak dari kiri
-    const AREA_Y = 60;      // Jarak dari atas
-    const AREA_W = 960;     // Lebar area foto
-    const AREA_H = 1140;    // Tinggi area foto (sisakan 240px di bawah utk teks/ornamen)
-    const PHOTO_GAP = 16;   // Jarak garis putih antar foto (utk 2, 3, 4 foto)
-    // =========================================
+async function loadClientData() {
+  try {
+    const res = await fetch('clients.json');
+    const clients = await res.json();
+    const data = clients[clientId];
 
-    document.getElementById('titleCouple').textContent = COUPLE_NAME;
+    if (data) {
+      COUPLE_NAME = data.nama;
+      WEDDING_DATE = data.tanggal;
+      document.getElementById('titleCouple').textContent = COUPLE_NAME;
 
-    const video = document.getElementById('video');
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-    const cameraArea = document.getElementById('cameraArea');
-    const resultArea = document.getElementById('resultArea');
-    const captureBtn = document.getElementById('captureBtn');
-    const switchBtn = document.getElementById('switchBtn');
-    const shareBtn = document.getElementById('shareBtn');
-    const downloadBtn = document.getElementById('downloadBtn');
-    const retakeBtn = document.getElementById('retakeBtn');
-    const countdownEl = document.getElementById('countdown');
-    const shotBadge = document.getElementById('shotBadge');
-    const flashEl = document.getElementById('flash');
-    const statusText = document.getElementById('statusText');
-    const ledDot = document.getElementById('ledDot');
-    const resultActions = document.getElementById('resultActions');
-    const framePreview = document.getElementById('framePreview');
-    const modeBtns = document.querySelectorAll('.mode-btn');
+      // Muat frame khusus milik customer tersebut
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        customFrameImg = img;
+        framePreview.src = img.src;
+        framePreview.style.display = 'block';
+      };
+      img.src = data.frame;
+    }
+  } catch (err) {
+    console.log("Menggunakan pengaturan default.");
+  }
+}
 
-    let selectedShots = 1;
-    let currentFacing = 'user';
-    let currentStream = null;
-    let customFrameImg = null;
-
-    // Muat 1 frame default dari GitHub (frame.png)
-    const defaultImg = new Image();
-    defaultImg.crossOrigin = 'anonymous';
-    defaultImg.onload = () => {
-      customFrameImg = defaultImg;
-      framePreview.src = defaultImg.src;
-      framePreview.style.display = 'block';
-    };
-    defaultImg.onerror = () => {
-      customFrameImg = null;
-      framePreview.style.display = 'none';
-    };
-    defaultImg.src = FRAME_URL;
-
-    // Pilih mode 1, 2, 3, atau 4 foto (frame default tetap sama)
-    modeBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        modeBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        selectedShots = parseInt(btn.dataset.shots, 10);
-      });
-    });
+loadClientData();
 
     // Upload frame PNG manual untuk uji coba langsung di web
     document.getElementById('uploadFrame').addEventListener('change', (e) => {
